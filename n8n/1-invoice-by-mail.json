@@ -1,0 +1,243 @@
+{
+  "id": "coaInvoiceMail01",
+  "name": "Clear or Ask: invoice by mail",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## A mail arrives\nTakes every PDF out of it and hands it to Clear or Ask. The same PDF again is the same case, so nobody is asked twice.",
+        "width": 420,
+        "height": 190
+      },
+      "id": "note--460",
+      "name": "Note -460",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -460,
+        -260
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## Only doubtful cases make noise\nn8n tells a person that there is something to decide. It cannot decide: the review screen refuses decisions from any other program.",
+        "width": 420,
+        "height": 190
+      },
+      "id": "note-220",
+      "name": "Note 220",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        220,
+        -260
+      ]
+    },
+    {
+      "parameters": {
+        "mailbox": "INBOX",
+        "postProcessAction": "read",
+        "format": "simple",
+        "downloadAttachments": true,
+        "options": {
+          "customEmailConfig": "[\"UNSEEN\"]",
+          "forceReconnect": 5,
+          "trackLastMessageId": false
+        }
+      },
+      "id": "invoice-mailbox",
+      "name": "Invoice mailbox",
+      "type": "n8n-nodes-base.emailReadImap",
+      "typeVersion": 2.1,
+      "position": [
+        -440,
+        0
+      ],
+      "credentials": {
+        "imap": {
+          "id": "coaInvoices00001",
+          "name": "Invoice mailbox (GreenMail)"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "// One item per PDF: a mail can bring several. A mail without a PDF goes on, so that somebody hears about it.\nconst out = [];\nfor (const [i, mail] of $input.all().entries()) {\n  const from = mail.json.from?.text ?? mail.json.from ?? 'unknown sender';\n  const about = { from: String(from), subject: String(mail.json.subject ?? '') };\n  const pdfs = Object.values(mail.binary ?? {}).filter((f) => f.mimeType === 'application/pdf' || /\\.pdf$/i.test(f.fileName ?? ''));\n  for (const pdf of pdfs) out.push({ json: { ...about, file: pdf.fileName ?? 'invoice.pdf' }, binary: { pdf }, pairedItem: i });\n  if (!pdfs.length) out.push({ json: { ...about, file: null }, pairedItem: i });\n}\nreturn out;"
+      },
+      "id": "one-item-per-pdf",
+      "name": "One item per PDF",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -220,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://127.0.0.1:8770/api/inbox",
+        "sendBody": true,
+        "contentType": "binaryData",
+        "inputDataFieldName": "pdf",
+        "options": {
+          "timeout": 15000
+        }
+      },
+      "id": "hand-over-the-pdf",
+      "name": "Hand over the PDF",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        0,
+        0
+      ],
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "combinator": "and",
+          "conditions": [
+            {
+              "id": "new",
+              "leftValue": "={{ $json.new }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            },
+            {
+              "id": "doubtful",
+              "leftValue": "={{ $json.status }}",
+              "rightValue": "ready",
+              "operator": {
+                "type": "string",
+                "operation": "notEquals"
+              }
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "new-and-doubtful",
+      "name": "New and doubtful",
+      "type": "n8n-nodes-base.filter",
+      "typeVersion": 2.2,
+      "position": [
+        240,
+        -20
+      ]
+    },
+    {
+      "parameters": {
+        "fromEmail": "clear-or-ask@kiezgrund.example",
+        "toEmail": "accounts@kiezgrund.example",
+        "subject": "=Invoice {{ $json.invoice }} needs a person",
+        "emailFormat": "text",
+        "text": "={{ $json.reasons.join('\\n') }}\n\nDecide here: http://localhost:8770",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "id": "tell-a-person",
+      "name": "Tell a person",
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2.1,
+      "position": [
+        460,
+        -20
+      ],
+      "credentials": {
+        "smtp": {
+          "id": "coaNotices000001",
+          "name": "Notices (Mailpit)"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 2000
+    },
+    {
+      "parameters": {
+        "jsCode": "// Everything else in the same mail has already been handled. Stopping here starts the failure workflow.\nconst problems = $input.all().map((item) => {\n  const mail = $('One item per PDF').itemMatching(item.pairedItem?.item ?? 0)?.json ?? {};\n  const e = item.json.error;\n  const why = mail.file === null ? 'the mail has no PDF' : (e?.description || e?.message || (typeof e === 'string' ? e : 'no reason given'));\n  const said = /\\\\?\"error\\\\?\":\\s*\\\\?\"([^\"\\\\]+)/.exec(why)?.[1] ?? why;  // the sentence inside the answer of the program\n  return `${mail.file ?? 'No file'} from ${mail.from}, \"${mail.subject}\": ${said}`;\n});\nthrow new Error(problems.join(' | '));"
+      },
+      "id": "say-what-failed",
+      "name": "Say what failed",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        240,
+        200
+      ]
+    }
+  ],
+  "connections": {
+    "Invoice mailbox": {
+      "main": [
+        [
+          {
+            "node": "One item per PDF",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "One item per PDF": {
+      "main": [
+        [
+          {
+            "node": "Hand over the PDF",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Hand over the PDF": {
+      "main": [
+        [
+          {
+            "node": "New and doubtful",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Say what failed",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "New and doubtful": {
+      "main": [
+        [
+          {
+            "node": "Tell a person",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "Europe/Berlin",
+    "errorWorkflow": "coaFailed0000001"
+  },
+  "pinData": {},
+  "tags": []
+}

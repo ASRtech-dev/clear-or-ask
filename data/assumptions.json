@@ -1,0 +1,11 @@
+{
+  "hourly_cost_eur": 35,
+  "invoices_per_month": 1200,
+  "exception_mixes": [0.1, 0.2, 0.3],
+  "usd_per_eur": {"rate": 1.0597, "date": "2026-12-30", "source": "European Central Bank reference rate"},
+  "usd_per_million_tokens": {
+    "gemini-3.5-flash-lite": {"in": 0.30, "out": 2.50},
+    "gemini-3.1-flash-lite": {"in": 0.25, "out": 1.50},
+    "source": "https://ai.google.dev/gemini-api/docs/pricing, 30 December 2026"
+  }
+}

@@ -1,0 +1,29 @@
+[
+ {
+  "id": "coaInvoices00001",
+  "name": "Invoice mailbox (GreenMail)",
+  "type": "imap",
+  "data": {
+   "user": "invoices",
+   "password": "invoices",
+   "host": "127.0.0.1",
+   "port": 3143,
+   "secure": false,
+   "allowUnauthorizedCerts": false
+  }
+ },
+ {
+  "id": "coaNotices000001",
+  "name": "Notices (Mailpit)",
+  "type": "smtp",
+  "data": {
+   "user": "",
+   "password": "",
+   "host": "127.0.0.1",
+   "port": 1025,
+   "secure": false,
+   "disableStartTls": true,
+   "hostName": ""
+  }
+ }
+]

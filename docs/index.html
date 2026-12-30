@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; object-src 'none'; base-uri 'none'; form-action 'self'">
+<title>Clear or Ask</title>
+<meta name="description" content="Supplier invoices: the AI reads, code compares with the ERP, and a person decides the doubtful ones.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath fill='%23123a5e' d='M4 2h24v28H4z'/%3E%3Cpath fill='none' stroke='%23fff' stroke-width='3' d='m10 16 4 5 8-10'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="top">
+  <div>
+    <h1>Clear or Ask</h1>
+    <p class="demo-only">Which supplier invoices can pass without anybody looking at them, and how do you know?</p>
+  </div>
+  <nav aria-label="Views">
+    <button type="button" data-view="queue" aria-pressed="true">Queue</button>
+    <button type="button" data-view="manual" aria-pressed="false">By hand</button>
+    <button type="button" data-view="timing" aria-pressed="false" class="live-only">Timing</button>
+    <label class="who">Your name <input id="person" autocomplete="off" maxlength="60"></label>
+  </nav>
+</header>
+<p class="demo-only strip" id="headline"></p>
+
+<main>
+  <section class="desk" aria-label="Review desk">
+    <aside id="list" aria-label="Invoices"></aside>
+    <div id="page" class="page" aria-label="Invoice"></div>
+    <article id="case" tabindex="-1"><p>Loading…</p></article>
+  </section>
+
+  <div class="demo-only" id="results">
+    <section id="measured"></section>
+    <section id="threshold"></section>
+    <section id="money"></section>
+    <section>
+      <h2>Who does what</h2>
+      <ol class="steps">
+        <li><strong>Gemini reads.</strong> It copies each value and the printed words that show it. It never sees the ERP and has no field for an opinion.</li>
+        <li><strong>Python checks the reading.</strong> Is the quote on the page? Is the IBAN valid? For a scan, does a second model read the same?</li>
+        <li><strong>Python compares.</strong> Supplier, order, delivery and earlier invoices, all from the ERP in SQLite.</li>
+        <li><strong>A person decides</strong> whatever is left. The only automatic end is “ready to post”. Nothing is paid or refused by itself.</li>
+      </ol>
+    </section>
+    <section>
+      <h2>What this does not prove</h2>
+      <ul>
+        <li>I created the invoices and the ERP to build and measure the whole process end to end. The same AI assistant (Claude) helped to write them and the code. Real invoices vary more.</li>
+        <li>“Ready to post” does not check every tax requirement and does not choose the accounts.</li>
+        <li>Before real use: logins, the paid Gemini API with a data processing agreement, legal archiving, and two people for every change of an IBAN.</li>
+      </ul>
+    </section>
+  </div>
+</main>
+<footer class="demo-only">Invented companies and invoices. Your decisions stay in this browser, and nothing here calls an AI. <a href="https://github.com/ASRtech-dev/clear-or-ask">Code on GitHub</a></footer>
+<script src="check.js"></script>
+<script src="results.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

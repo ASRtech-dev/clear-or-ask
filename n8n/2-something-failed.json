@@ -1,0 +1,81 @@
+{
+  "id": "coaFailed0000001",
+  "name": "Clear or Ask: something failed",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## Nobody has to look for errors\nWhen the other workflow fails, this one says at which step and why.",
+        "width": 420,
+        "height": 190
+      },
+      "id": "note--460",
+      "name": "Note -460",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -460,
+        -240
+      ]
+    },
+    {
+      "parameters": {},
+      "id": "when-a-workflow-fails",
+      "name": "When a workflow fails",
+      "type": "n8n-nodes-base.errorTrigger",
+      "typeVersion": 1,
+      "position": [
+        -440,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "fromEmail": "clear-or-ask@kiezgrund.example",
+        "toEmail": "operations@kiezgrund.example",
+        "subject": "={{ $json.workflow.name }} failed",
+        "emailFormat": "text",
+        "text": "=Step: {{ $json.execution?.lastNodeExecuted === 'Say what failed' ? 'Hand over the PDF' : ($json.execution?.lastNodeExecuted || 'start') }}\nReason: {{ ($json.execution?.error?.message || $json.trigger?.error?.message || 'none given').replace(/ \\[line \\d+\\]$/, '') }}\nOpen: {{ $json.execution?.url || 'no link' }}\n\nWhen it is solved, send the mail to the mailbox again. What already arrived is not counted twice.",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "id": "tell-operations",
+      "name": "Tell operations",
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2.1,
+      "position": [
+        -180,
+        0
+      ],
+      "credentials": {
+        "smtp": {
+          "id": "coaNotices000001",
+          "name": "Notices (Mailpit)"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 2000
+    }
+  ],
+  "connections": {
+    "When a workflow fails": {
+      "main": [
+        [
+          {
+            "node": "Tell operations",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "Europe/Berlin"
+  },
+  "pinData": {},
+  "tags": []
+}
