@@ -121,5 +121,5 @@ python -m clear_or_ask read tune    # in another terminal
 
 ## Who made it
 
-**Alejandro Sánchez Ramírez**, process analyst in Berlin. I made this project with Claude Code.
-[LinkedIn](https://www.linkedin.com/in/sralejandrodeutschland/) · [Portfolio](https://www.atramsystems.com) · [Written vs. Done](https://github.com/ASRtech-dev/written-vs-done)
+**Alejandro Sánchez Ramírez**, AI Agents & Automation Specialist in Berlin. I made this project with Claude Code.
+[LinkedIn](https://www.linkedin.com/in/sralejandrodeutschland/) · [Portfolio](https://asrtech-dev.github.io) · [Written vs. Done](https://github.com/ASRtech-dev/written-vs-done)
